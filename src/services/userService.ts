@@ -3,22 +3,31 @@
  */
 
 import { UserAPIModule } from '../native/UserAPIModule';
-import type { User, UsersListResponse, UserDetailsResponse } from '../types/user';
+import type {
+  User,
+  UsersListResponse,
+} from '../types/user';
 
-function assertUserAPIAvailable(): asserts UserAPIModule is NonNullable<typeof UserAPIModule> {
-  if (!UserAPIModule) {
+/**
+ * Assertion helper — MUST take the module as a parameter
+ */
+function assertUserAPIAvailable(
+  module: typeof UserAPIModule
+): asserts module is NonNullable<typeof UserAPIModule> {
+  if (!module) {
     throw new Error('UserAPI native module is not available.');
   }
 }
 
-export async function getUsers(limit: number, skip: number): Promise<UsersListResponse> {
-  assertUserAPIAvailable();
-  const response = await UserAPIModule.getUsersWithLimit(limit, skip);
-  return response as UsersListResponse;
+export async function getUsers(
+  limit: number,
+  skip: number
+): Promise<UsersListResponse> {
+  assertUserAPIAvailable(UserAPIModule);
+  return UserAPIModule.getUsersWithLimit(limit, skip);
 }
 
 export async function getUserById(userId: number): Promise<User> {
-  assertUserAPIAvailable();
-  const response = await UserAPIModule.getUserById(userId);
-  return response as UserDetailsResponse;
+  assertUserAPIAvailable(UserAPIModule);
+  return UserAPIModule.getUserById(userId);
 }

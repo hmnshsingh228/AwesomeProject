@@ -1,97 +1,247 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+📱 React Native iOS App – Swift Native API Bridge
 
-# Getting Started
+This project demonstrates how to call a native iOS API (Swift) from React Native using the React Native Bridge.
+All network requests are executed natively in Swift; JavaScript only invokes the bridge.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+🧰 Tech Stack
 
-## Step 1: Start Metro
+React Native
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+TypeScript
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+Swift (iOS Native Module)
 
-```sh
-# Using npm
-npm start
+URLSession
 
-# OR using Yarn
-yarn start
-```
+DummyJSON API
 
-## Step 2: Build and run your app
+🚀 App Setup
+1️⃣ Prerequisites
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+Make sure the following are installed:
 
-### Android
+Node.js ≥ 20
 
-```sh
-# Using npm
-npm run android
+npm or yarn
 
-# OR using Yarn
-yarn android
-```
+Xcode ≥ 14
 
-### iOS
+CocoaPods
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+Java 17 (required by React Native tooling)
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+Check versions:
 
-```sh
-bundle install
-```
+node -v
+java -version
 
-Then, and every time you update your native dependencies, run:
+2️⃣ Install dependencies
+npm install
 
-```sh
-bundle exec pod install
-```
+3️⃣ Install iOS pods
+cd ios
+pod install
+cd ..
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+4️⃣ Run the app
+npx react-native run-ios
 
-```sh
-# Using npm
-npm run ios
 
-# OR using Yarn
-yarn ios
-```
+⚠️ Always rebuild the app after changing Swift files.
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+🧩 Swift Bridge Explanation
+Why use a Swift bridge?
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+Keeps API logic native
 
-## Step 3: Modify your app
+Avoids exposing secrets to JS
 
-Now that you have successfully run the app, let's make changes!
+Better performance
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Access to iOS-only features
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+JavaScript never calls fetch directly.
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+🏗 Architecture Overview
+React Component
+   ↓
+Data Layer (TypeScript)
+   ↓
+Native Module Wrapper
+   ↓
+Swift Bridge
+   ↓
+URLSession (iOS)
 
-## Congratulations! :tada:
+🧠 Native Module Naming
 
-You've successfully run and modified your React Native App. :partying_face:
+Swift:
 
-### Now what?
+@objc(UserAPI)
+class UserAPI: NSObject
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
 
-# Troubleshooting
+JavaScript:
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+NativeModules.UserAPI
 
-# Learn More
 
-To learn more about React Native, take a look at the following resources:
+⚠️ The names must match exactly.
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+📁 Important Files
+File	Purpose
+UserAPI.swift	Swift native API implementation
+UserAPI.m	Objective-C bridge export
+UserAPIModule.ts	Typed NativeModule wrapper
+userApi.ts	Data layer abstraction
+🔁 Promise-based Bridge
+
+Swift methods resolve or reject promises:
+
+resolver resolve: RCTPromiseResolveBlock
+rejecter reject: RCTPromiseRejectBlock
+
+
+In JS, they are consumed using async/await.
+
+📄 API Used
+https://dummyjson.com/users
+
+🔄 Pagination Logic (Explained)
+Goal
+
+Load users page by page from the Swift native module without loading everything at once.
+
+Pagination State
+const PAGE_SIZE = 20;
+
+const [users, setUsers] = useState<User[]>([]);
+const [total, setTotal] = useState(0);
+const [skip, setSkip] = useState(0);
+const [loading, setLoading] = useState(false);
+const [loadingMore, setLoadingMore] = useState(false);
+
+Variable	Purpose
+PAGE_SIZE	Users per request
+users	Loaded users
+total	Total users from API
+skip	Offset for pagination
+loading	Initial load
+loadingMore	Infinite scroll load
+Core Pagination Function
+const loadPage = async (currentSkip: number, append: boolean) => {
+  const response = await getUsers(PAGE_SIZE, currentSkip);
+  const newUsers = response.users ?? [];
+
+  setTotal(response.total ?? 0);
+
+  if (append) {
+    setUsers(prev => [...prev, ...newUsers]);
+  } else {
+    setUsers(newUsers);
+  }
+
+  setSkip(currentSkip + newUsers.length);
+};
+
+How it works
+
+Calls Swift native module
+
+Passes limit and skip
+
+Appends or replaces data
+
+Updates skip based on items received
+
+Infinite Scroll Trigger
+const onEndReached = () => {
+  if (loadingMore || loading || users.length >= total) return;
+  loadPage(skip, true);
+};
+
+Prevents
+
+Duplicate requests
+
+Over-fetching
+
+Loading past total count
+
+Pull-to-Refresh
+const onRefresh = () => {
+  setSkip(0);
+  loadPage(0, false);
+};
+
+
+✔ Resets pagination
+✔ Reloads first page
+✔ Clears previous data
+
+🔍 Filter Logic (Explained)
+
+Filtering is done client-side, after pagination.
+
+Filter State
+const [ageFilter, setAgeFilter] = useState('');
+const [locationFilter, setLocationFilter] = useState('');
+
+Filter Function
+function filterUsers(
+  users: User[],
+  ageFilter: string,
+  locationFilter: string,
+): User[] {
+  return users.filter(u => {
+    const ageMatch =
+      !ageFilter.trim() ||
+      (() => {
+        const n = parseInt(ageFilter.trim(), 10);
+        if (Number.isNaN(n)) return true;
+        return u.age === n;
+      })();
+
+    const loc = `${u.address?.city ?? ''} ${
+      u.address?.state ?? ''
+    }`.toLowerCase();
+
+    const locationMatch =
+      !locationFilter.trim() ||
+      loc.includes(locationFilter.trim().toLowerCase());
+
+    return ageMatch && locationMatch;
+  });
+}
+
+Filtering Rules
+Age Filter
+
+Empty → allow all
+
+Non-numeric → ignore
+
+Numeric → exact match
+
+Location Filter
+
+Matches city or state
+
+Case-insensitive
+
+Partial match supported
+
+Filtered Output
+const filteredUsers = filterUsers(users, ageFilter, locationFilter);
+
+
+Used directly by FlatList.
+
+
+------------------------------------
+## Screenshots
+
+![DashboardScreen](screenshots/Dashboard.png)
+![UserDetailScreen](screenshots/UserdetailScreen.png)
+![AgeFilter](screenshots/filter.png)
+![CityFilter](screenshots/filter2.png)

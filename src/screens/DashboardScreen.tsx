@@ -2,7 +2,7 @@
  * Dashboard: user list from Swift native module, pagination, filters by age and location.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -22,14 +22,17 @@ import type { RootStackParamList } from '../navigation/types';
 
 const PAGE_SIZE = 20;
 
-type DashboardNavProp = NativeStackNavigationProp<RootStackParamList, 'Dashboard'>;
+type DashboardNavProp = NativeStackNavigationProp<
+  RootStackParamList,
+  'Dashboard'
+>;
 
 function filterUsers(
   users: User[],
   ageFilter: string,
-  locationFilter: string
+  locationFilter: string,
 ): User[] {
-  return users.filter((u) => {
+  return users.filter(u => {
     const ageMatch =
       !ageFilter.trim() ||
       (() => {
@@ -37,9 +40,12 @@ function filterUsers(
         if (Number.isNaN(n)) return true;
         return u.age === n;
       })();
-    const loc = `${(u.address?.city ?? '')} ${(u.address?.state ?? '')}`.toLowerCase();
+    const loc = `${u.address?.city ?? ''} ${
+      u.address?.state ?? ''
+    }`.toLowerCase();
     const locationMatch =
-      !locationFilter.trim() || loc.includes(locationFilter.trim().toLowerCase());
+      !locationFilter.trim() ||
+      loc.includes(locationFilter.trim().toLowerCase());
     return ageMatch && locationMatch;
   });
 }
@@ -49,38 +55,41 @@ export function DashboardScreen(): React.JSX.Element {
   const [users, setUsers] = useState<User[]>([]);
   const [total, setTotal] = useState(0);
   const [skip, setSkip] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ageFilter, setAgeFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
 
-  const loadPage = useCallback(
-    async (currentSkip: number, append: boolean) => {
-      try {
-        if (append) setLoadingMore(true);
-        else setLoading(true);
-        setError(null);
-        const response = await getUsers(PAGE_SIZE, currentSkip);
-        const newUsers = response.users ?? [];
-        setTotal(response.total ?? 0);
-        if (append) {
-          setUsers((prev) => [...prev, ...newUsers]);
-        } else {
-          setUsers(newUsers);
-        }
-        setSkip(currentSkip + newUsers.length);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to load users');
-        if (!append) setUsers([]);
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
+  useEffect(() => {
+    loadPage(0, false);
+  }, []);
+
+  const loadPage = useCallback(async (currentSkip: number, append: boolean) => {
+    try {
+      if (append) setLoadingMore(true);
+      else setLoading(true);
+      setError(null);
+      const response = await getUsers(PAGE_SIZE, currentSkip);
+      console.log('response', response);
+
+      const newUsers = response.users ?? [];
+      setTotal(response.total ?? 0);
+      if (append) {
+        setUsers(prev => [...prev, ...newUsers]);
+      } else {
+        setUsers(newUsers);
       }
-    },
-    []
-  );
+      setSkip(currentSkip + newUsers.length);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load users');
+      if (!append) setUsers([]);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, []);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -97,7 +106,7 @@ export function DashboardScreen(): React.JSX.Element {
     (userId: number) => {
       navigation.navigate('UserDetails', { userId });
     },
-    [navigation]
+    [navigation],
   );
 
   const filteredUsers = filterUsers(users, ageFilter, locationFilter);
@@ -106,7 +115,7 @@ export function DashboardScreen(): React.JSX.Element {
     ({ item }: { item: User }) => (
       <UserCard user={item} onPress={() => openUserDetails(item.id)} />
     ),
-    [openUserDetails]
+    [openUserDetails],
   );
 
   const renderFooter = useCallback(() => {
@@ -156,7 +165,7 @@ export function DashboardScreen(): React.JSX.Element {
       ) : (
         <FlatList
           data={filteredUsers}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={item => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           refreshControl={

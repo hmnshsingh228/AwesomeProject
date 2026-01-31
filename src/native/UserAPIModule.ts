@@ -6,15 +6,18 @@
 import { NativeModules, Platform } from 'react-native';
 import type { UsersListResponse, UserDetailsResponse } from '../types/user';
 
-interface UserAPIModuleSpec {
+export interface UserAPIModuleSpec {
   getUsersWithLimit(limit: number, skip: number): Promise<UsersListResponse>;
   getUserById(userId: number): Promise<UserDetailsResponse>;
 }
 
-const { UserAPI } = NativeModules;
+const UserAPI = NativeModules.UserAPI as UserAPIModuleSpec | undefined;
 
 if (Platform.OS === 'ios' && !UserAPI) {
-  console.warn('UserAPI native module is not available. Ensure the iOS app is built with the native module.');
+  console.warn(
+    'UserAPI native module is not available. Ensure the iOS app is built with the native module.'
+  );
 }
 
-export const UserAPIModule: UserAPIModuleSpec | null = Platform.OS === 'ios' ? UserAPI : null;
+export const UserAPIModule =
+  Platform.OS === 'ios' && UserAPI ? UserAPI : null;
